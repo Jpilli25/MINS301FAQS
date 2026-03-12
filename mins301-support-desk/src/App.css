@@ -1,0 +1,332 @@
+.app {
+  width: min(1200px, 100%);
+  margin: 0 auto;
+  padding: 24px;
+}
+
+.header {
+  display: flex;
+  gap: 16px;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 16px;
+}
+
+.headerTitle h1 {
+  margin: 0;
+  font-size: 28px;
+}
+
+.subtitle {
+  margin: 6px 0 0;
+  opacity: 0.8;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: 1fr 1.4fr;
+  gap: 16px;
+  align-items: start;
+}
+
+@media (max-width: 920px) {
+  .grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.panel {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  border-radius: 12px;
+  padding: 16px;
+}
+
+.navBar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.navLeft {
+  display: flex;
+  gap: 10px;
+}
+
+.navLink {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  background: rgba(0, 0, 0, 0.12);
+  color: inherit;
+  text-decoration: none;
+}
+
+.navLink.active {
+  border-color: rgba(100, 108, 255, 0.45);
+  background: rgba(100, 108, 255, 0.18);
+}
+
+.panel h2 {
+  margin: 0 0 12px;
+  font-size: 18px;
+}
+
+.panel h3 {
+  margin: 0 0 12px;
+  font-size: 16px;
+}
+
+.panel.error {
+  border-color: rgba(255, 80, 80, 0.4);
+  background: rgba(255, 80, 80, 0.08);
+  margin-bottom: 16px;
+}
+
+.formGrid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+}
+
+label {
+  display: grid;
+  gap: 6px;
+  text-align: left;
+}
+
+label > span {
+  font-size: 12px;
+  opacity: 0.85;
+}
+
+select,
+input,
+textarea {
+  width: 100%;
+  box-sizing: border-box;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(0, 0, 0, 0.22);
+  padding: 10px 12px;
+  color: inherit;
+}
+
+textarea {
+  resize: vertical;
+}
+
+.hint {
+  margin-top: 12px;
+  font-size: 13px;
+  opacity: 0.8;
+  text-align: left;
+}
+
+.empty {
+  opacity: 0.8;
+  text-align: left;
+}
+
+.solutions {
+  display: grid;
+  gap: 12px;
+}
+
+.solutionCard {
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  background: rgba(0, 0, 0, 0.12);
+  padding: 12px;
+}
+
+.solutionTop {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.solutionTitle {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.rank {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 38px;
+  height: 28px;
+  border-radius: 999px;
+  background: rgba(100, 108, 255, 0.18);
+  border: 1px solid rgba(100, 108, 255, 0.35);
+  font-weight: 600;
+}
+
+.titleLine {
+  font-weight: 650;
+  text-align: left;
+}
+
+.metaLine {
+  font-size: 12px;
+  opacity: 0.75;
+  text-align: left;
+}
+
+.solutionActions {
+  display: flex;
+  gap: 8px;
+}
+
+.solutionBody {
+  margin-top: 10px;
+}
+
+.desc {
+  opacity: 0.9;
+  text-align: left;
+  white-space: pre-wrap;
+}
+
+.copyFeedback {
+  margin-top: 8px;
+  font-size: 12px;
+  opacity: 0.85;
+  text-align: left;
+}
+
+.copyFeedback.success {
+  color: rgba(120, 255, 160, 0.95);
+}
+
+.copyFeedback.error {
+  color: rgba(255, 120, 120, 0.95);
+}
+
+.inlineForm {
+  margin-top: 10px;
+  display: grid;
+  grid-template-columns: 140px 1fr;
+  gap: 10px;
+}
+
+.inlineForm .notes {
+  grid-column: 2;
+}
+
+.divider {
+  height: 1px;
+  background: rgba(255, 255, 255, 0.10);
+  margin: 16px 0;
+}
+
+.addForm {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.addForm .full {
+  grid-column: 1 / -1;
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.adminBar {
+  display: flex;
+  gap: 16px;
+  align-items: flex-end;
+  justify-content: space-between;
+}
+
+.adminHint {
+  opacity: 0.75;
+  font-size: 13px;
+}
+
+.adminForm {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.adminForm .full {
+  grid-column: 1 / -1;
+}
+
+.adminList {
+  display: grid;
+  gap: 12px;
+}
+
+.adminCard {
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  background: rgba(0, 0, 0, 0.12);
+  padding: 12px;
+}
+
+.adminCardTop {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: flex-start;
+}
+
+.adminCardActions {
+  display: flex;
+  gap: 8px;
+}
+
+.adminCardTitle {
+  display: grid;
+  gap: 6px;
+}
+
+.adminPk {
+  display: grid;
+  gap: 2px;
+}
+
+.adminPkLabel {
+  font-size: 11px;
+  opacity: 0.7;
+}
+
+.adminPkValue {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;
+  font-size: 12px;
+  opacity: 0.9;
+  word-break: break-all;
+}
+
+.adminCardBody {
+  margin-top: 10px;
+  display: grid;
+  gap: 8px;
+}
+
+.adminField {
+  display: grid;
+  gap: 2px;
+}
+
+.adminFieldLabel {
+  font-size: 11px;
+  opacity: 0.7;
+}
+
+.adminFieldValue {
+  font-size: 13px;
+  opacity: 0.9;
+  white-space: pre-wrap;
+}
