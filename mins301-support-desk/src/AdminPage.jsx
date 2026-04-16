@@ -9,17 +9,11 @@ function emptyRowFor(table) {
     case 'assignment':
       return { platform_id: '', title: '', description: '', due_date: '' }
     case 'step':
-      return { assignment_id: '', step_name: '', step_order: 1, description: '' }
+      return { assignment_id: '', step_name: '', step_number: 1 }
+    case 'task':
+      return { step_id: '', task_number: '' }
     case 'problem':
-      return {
-        scope: 'step',
-        platform_id: '',
-        assignment_id: '',
-        step_id: '',
-        title: '',
-        description: '',
-        active: true,
-      }
+      return { task_id: '', title: '', description: '', active: true }
     case 'solution':
       return { title: '', description: '', solution_type: '', active: true }
     case 'problem_solution':
@@ -42,6 +36,7 @@ function AdminPage() {
   const [platforms, setPlatforms] = useState([])
   const [assignments, setAssignments] = useState([])
   const [steps, setSteps] = useState([])
+  const [tasks, setTasks] = useState([])
   const [problems, setProblems] = useState([])
   const [solutions, setSolutions] = useState([])
 
@@ -89,12 +84,25 @@ function AdminPage() {
             { name: 'step_id', label: 'ID', readOnly: true },
             { name: 'assignment_id', label: 'Assignment', required: true, type: 'assignment' },
             { name: 'step_name', label: 'Step Name', required: true },
-            { name: 'step_order', label: 'Order', required: true, type: 'number' },
-            { name: 'description', label: 'Description', type: 'textarea' },
+            { name: 'step_number', label: 'Step Number', required: true, type: 'number' },
             { name: 'created_at', label: 'Created', readOnly: true },
             { name: 'updated_at', label: 'Updated', readOnly: true },
           ],
-          select: 'step_id,assignment_id,step_name,step_order,description,created_at,updated_at',
+          select: 'step_id,assignment_id,step_name,step_number,created_at,updated_at',
+          order: { column: 'created_at', ascending: false },
+        }
+      case 'task':
+        return {
+          label: 'Task',
+          pk: ['task_id'],
+          columns: [
+            { name: 'task_id', label: 'ID', readOnly: true },
+            { name: 'step_id', label: 'Step', required: true, type: 'step' },
+            { name: 'task_number', label: 'Task Number', required: true },
+            { name: 'created_at', label: 'Created', readOnly: true },
+            { name: 'updated_at', label: 'Updated', readOnly: true },
+          ],
+          select: 'task_id,step_id,task_number,created_at,updated_at',
           order: { column: 'created_at', ascending: false },
         }
       case 'problem':
@@ -103,17 +111,14 @@ function AdminPage() {
           pk: ['problem_id'],
           columns: [
             { name: 'problem_id', label: 'ID', readOnly: true },
-            { name: 'scope', label: 'Scope', required: true, type: 'problem_scope', virtual: true },
-            { name: 'platform_id', label: 'Platform', type: 'platform' },
-            { name: 'assignment_id', label: 'Assignment', type: 'assignment' },
-            { name: 'step_id', label: 'Step', type: 'step' },
+            { name: 'task_id', label: 'Task', required: true, type: 'task' },
             { name: 'title', label: 'Title', required: true },
             { name: 'description', label: 'Description', type: 'textarea' },
             { name: 'active', label: 'Active', type: 'boolean' },
             { name: 'created_at', label: 'Created', readOnly: true },
             { name: 'updated_at', label: 'Updated', readOnly: true },
           ],
-          select: 'problem_id,platform_id,assignment_id,step_id,title,description,active,created_at,updated_at',
+          select: 'problem_id,task_id,title,description,active,created_at,updated_at',
           order: { column: 'created_at', ascending: false },
         }
       case 'solution':
@@ -154,22 +159,16 @@ function AdminPage() {
 
   const cfg = configFor(table)
 
-  function deriveProblemScope(row) {
-    if (row?.step_id) return 'step'
-    if (row?.assignment_id) return 'assignment'
-    if (row?.platform_id) return 'platform'
-    return 'step'
-  }
-
   function keyForRow(r) {
     return cfg.pk.map((k) => r[k]).join('::')
   }
 
   async function loadReferenceData() {
-    const [{ data: pData }, { data: aData }, { data: sData }, { data: prData }, { data: soData }] = await Promise.all([
+    const [{ data: pData }, { data: aData }, { data: sData }, { data: tData }, { data: prData }, { data: soData }] = await Promise.all([
       supabase.from('platform').select('platform_id,name').order('name'),
       supabase.from('assignment').select('assignment_id,title').order('title'),
-      supabase.from('step').select('step_id,step_name,step_order').order('step_order'),
+      supabase.from('step').select('step_id,step_name,step_number').order('step_number'),
+      supabase.from('task').select('task_id,task_number,step_id').order('task_number'),
       supabase.from('problem').select('problem_id,title').order('title'),
       supabase.from('solution').select('solution_id,title').order('title'),
     ])
@@ -177,6 +176,7 @@ function AdminPage() {
     setPlatforms(pData ?? [])
     setAssignments(aData ?? [])
     setSteps(sData ?? [])
+    setTasks(tData ?? [])
     setProblems(prData ?? [])
     setSolutions(soData ?? [])
   }
@@ -206,39 +206,10 @@ function AdminPage() {
 
   useEffect(() => {
     if (!envOk) return
-    if (table === 'problem') {
-      setCreateRow(emptyRowFor('problem'))
-    } else {
-      setCreateRow(emptyRowFor(table))
-    }
+    setCreateRow(emptyRowFor(table))
     setEditRow(null)
     loadRows(table)
   }, [envOk, table])
-
-  function applyProblemFieldChange(setter, field, value) {
-    setter((prev) => {
-      if (!prev) return prev
-
-      if (field === 'scope') {
-        const nextScope = value || 'step'
-        if (nextScope === 'platform') return { ...prev, scope: nextScope, platform_id: '', assignment_id: '', step_id: '' }
-        if (nextScope === 'assignment') return { ...prev, scope: nextScope, platform_id: '', assignment_id: '', step_id: '' }
-        return { ...prev, scope: nextScope, platform_id: '', assignment_id: '', step_id: '' }
-      }
-
-      if (field === 'platform_id') {
-        return { ...prev, scope: 'platform', platform_id: value, assignment_id: '', step_id: '' }
-      }
-      if (field === 'assignment_id') {
-        return { ...prev, scope: 'assignment', platform_id: '', assignment_id: value, step_id: '' }
-      }
-      if (field === 'step_id') {
-        return { ...prev, scope: 'step', platform_id: '', assignment_id: '', step_id: value }
-      }
-
-      return { ...prev, [field]: value }
-    })
-  }
 
   function normalizeValue(col, value) {
     if (col.type === 'number') {
@@ -300,16 +271,6 @@ function AdminPage() {
       )
     }
 
-    if (col.type === 'problem_scope') {
-      return (
-        <select value={value ?? 'step'} onChange={(e) => setValue(e.target.value)} disabled={disabled}>
-          <option value="platform">Platform-wide</option>
-          <option value="assignment">Assignment-wide</option>
-          <option value="step">Step-specific</option>
-        </select>
-      )
-    }
-
     if (col.type === 'platform') {
       return (
         <select value={value ?? ''} onChange={(e) => setValue(e.target.value)} disabled={disabled}>
@@ -342,7 +303,20 @@ function AdminPage() {
           <option value="">Select…</option>
           {steps.map((s) => (
             <option key={s.step_id} value={s.step_id}>
-              {s.step_order}. {s.step_name}
+              {s.step_number}. {s.step_name}
+            </option>
+          ))}
+        </select>
+      )
+    }
+
+    if (col.type === 'task') {
+      return (
+        <select value={value ?? ''} onChange={(e) => setValue(e.target.value)} disabled={disabled}>
+          <option value="">Select…</option>
+          {tasks.map((t) => (
+            <option key={t.task_id} value={t.task_id}>
+              {t.task_number}
             </option>
           ))}
         </select>
@@ -395,10 +369,6 @@ function AdminPage() {
   }
 
   async function onStartEdit(r) {
-    if (table === 'problem') {
-      setEditRow({ ...r, scope: deriveProblemScope(r) })
-      return
-    }
     setEditRow({ ...r })
   }
 
@@ -487,6 +457,7 @@ function AdminPage() {
               <option value="platform">platform</option>
               <option value="assignment">assignment</option>
               <option value="step">step</option>
+              <option value="task">task</option>
               <option value="problem">problem</option>
               <option value="solution">solution</option>
               <option value="problem_solution">problem_solution</option>
@@ -512,9 +483,7 @@ function AdminPage() {
                     col,
                     createRow[col.name],
                     (v) =>
-                      table === 'problem'
-                        ? applyProblemFieldChange(setCreateRow, col.name, v)
-                        : setCreateRow((prev) => ({ ...prev, [col.name]: v })),
+                      setCreateRow((prev) => ({ ...prev, [col.name]: v })),
                     loading
                   )}
                 </label>
@@ -583,9 +552,7 @@ function AdminPage() {
                   col,
                   editRow[col.name],
                   (v) =>
-                    table === 'problem'
-                      ? applyProblemFieldChange(setEditRow, col.name, v)
-                      : setEditRow((prev) => ({ ...prev, [col.name]: v })),
+                    setEditRow((prev) => ({ ...prev, [col.name]: v })),
                   loading
                 )}
               </label>

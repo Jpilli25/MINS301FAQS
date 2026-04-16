@@ -6,12 +6,14 @@ function SupportDeskPage() {
   const [platforms, setPlatforms] = useState([])
   const [assignments, setAssignments] = useState([])
   const [steps, setSteps] = useState([])
+  const [tasks, setTasks] = useState([])
   const [problems, setProblems] = useState([])
   const [solutions, setSolutions] = useState([])
 
   const [platformId, setPlatformId] = useState('')
   const [assignmentId, setAssignmentId] = useState('')
   const [stepId, setStepId] = useState('')
+  const [taskId, setTaskId] = useState('')
   const [problemId, setProblemId] = useState('')
 
   const [loading, setLoading] = useState(false)
@@ -120,9 +122,9 @@ function SupportDeskPage() {
     setLoading(true)
     const { data, error: err } = await supabase
       .from('step')
-      .select('step_id,step_name,step_order,description')
+      .select('step_id,step_name,step_number')
       .eq('assignment_id', nextAssignmentId)
-      .order('step_order', { ascending: true })
+      .order('step_number', { ascending: true })
     setLoading(false)
 
     if (err) {
@@ -132,49 +134,52 @@ function SupportDeskPage() {
     setSteps(data ?? [])
   }
 
-  async function loadProblems({ nextPlatformId, nextAssignmentId, nextStepId }) {
+  async function loadTasks(nextStepId) {
+    setError('')
+    setLoading(true)
+    if (!nextStepId) {
+      setTasks([])
+      setLoading(false)
+      return
+    }
+
+    const { data, error: err } = await supabase
+      .from('task')
+      .select('task_id,step_id,task_number')
+      .eq('step_id', nextStepId)
+      .order('task_number', { ascending: true })
+
+    setLoading(false)
+    if (err) {
+      setError(err.message)
+      return
+    }
+    setTasks(data ?? [])
+  }
+
+  async function loadProblems(nextTaskId) {
     setError('')
     setLoading(true)
 
-    let orParts = []
-    if (nextPlatformId) orParts.push(`platform_id.eq.${nextPlatformId}`)
-    if (nextAssignmentId) orParts.push(`assignment_id.eq.${nextAssignmentId}`)
-    if (nextStepId) orParts.push(`step_id.eq.${nextStepId}`)
-
-    if (orParts.length === 0) {
+    if (!nextTaskId) {
       setProblems([])
       setLoading(false)
       return
     }
 
-    let q = supabase
+    const { data, error: err } = await supabase
       .from('problem')
-      .select('problem_id,title,description,active,platform_id,assignment_id,step_id')
+      .select('problem_id,task_id,title,description,active')
       .eq('active', true)
+      .eq('task_id', nextTaskId)
+      .order('title')
 
-    if (orParts.length === 1) {
-      if (nextStepId) q = q.eq('step_id', nextStepId)
-      else if (nextAssignmentId) q = q.eq('assignment_id', nextAssignmentId)
-      else if (nextPlatformId) q = q.eq('platform_id', nextPlatformId)
-    } else {
-      q = q.or(orParts.join(','))
-    }
-
-    const { data, error: err } = await q.order('title')
     setLoading(false)
-
     if (err) {
       setError(err.message)
       return
     }
     setProblems(data ?? [])
-  }
-
-  function scopeLabel(p) {
-    if (p.step_id) return 'Step'
-    if (p.assignment_id) return 'Assignment'
-    if (p.platform_id) return 'Platform'
-    return 'Unknown'
   }
 
   async function loadSolutions(nextProblemId) {
@@ -205,40 +210,49 @@ function SupportDeskPage() {
     setPlatformId(nextPlatformId)
     setAssignmentId('')
     setStepId('')
+    setTaskId('')
     setProblemId('')
     setAssignments([])
     setSteps([])
+    setTasks([])
     setProblems([])
     setSolutions([])
     if (nextPlatformId) {
-      await Promise.all([
-        loadAssignments(nextPlatformId),
-        loadProblems({ nextPlatformId, nextAssignmentId: null, nextStepId: null }),
-      ])
+      await loadAssignments(nextPlatformId)
     }
   }
 
   async function onSelectAssignment(nextAssignmentId) {
     setAssignmentId(nextAssignmentId)
     setStepId('')
+    setTaskId('')
     setProblemId('')
     setSteps([])
+    setTasks([])
     setProblems([])
     setSolutions([])
     if (nextAssignmentId) await loadSteps(nextAssignmentId)
-
-    if (platformId && nextAssignmentId) {
-      await loadProblems({ nextPlatformId: platformId, nextAssignmentId, nextStepId: null })
-    }
   }
 
   async function onSelectStep(nextStepId) {
     setStepId(nextStepId)
+    setTaskId('')
     setProblemId('')
+    setTasks([])
     setProblems([])
     setSolutions([])
     if (nextStepId) {
-      await loadProblems({ nextPlatformId: platformId, nextAssignmentId: assignmentId, nextStepId })
+      await loadTasks(nextStepId)
+    }
+  }
+
+  async function onSelectTask(nextTaskId) {
+    setTaskId(nextTaskId)
+    setProblemId('')
+    setProblems([])
+    setSolutions([])
+    if (nextTaskId) {
+      await loadProblems(nextTaskId)
     }
   }
 
@@ -433,19 +447,35 @@ function SupportDeskPage() {
                 <option value="">Select…</option>
                 {steps.map((s) => (
                   <option key={s.step_id} value={s.step_id}>
-                    {s.step_order}. {s.step_name}
+                    {s.step_number}. {s.step_name}
                   </option>
                 ))}
               </select>
             </label>
 
             <label>
+              <span>Task</span>
+              <select value={taskId} onChange={(e) => onSelectTask(e.target.value)} disabled={loading || !stepId}>
+                <option value="">Select…</option>
+                {tasks.map((t) => {
+                  const stepNum = steps.find((s) => s.step_id === t.step_id)?.step_number
+                  const label = stepNum ? `${stepNum}.${t.task_number}` : t.task_number
+                  return (
+                    <option key={t.task_id} value={t.task_id}>
+                      {label}
+                    </option>
+                  )
+                })}
+              </select>
+            </label>
+
+            <label>
               <span>Problem</span>
-              <select value={problemId} onChange={(e) => onSelectProblem(e.target.value)} disabled={loading || !platformId}>
+              <select value={problemId} onChange={(e) => onSelectProblem(e.target.value)} disabled={loading || !taskId}>
                 <option value="">Select…</option>
                 {problems.map((p) => (
                   <option key={p.problem_id} value={p.problem_id}>
-                    [{scopeLabel(p)}] {p.title}
+                    {p.title}
                   </option>
                 ))}
               </select>
