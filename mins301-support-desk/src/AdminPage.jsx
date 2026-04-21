@@ -13,9 +13,9 @@ function emptyRowFor(table) {
     case 'task':
       return { step_id: '', task_number: '' }
     case 'problem':
-      return { task_id: '', title: '', description: '', active: true }
+      return { task_id: '', title: '', problem: '', action: true }
     case 'solution':
-      return { title: '', description: '', solution_type: '', active: true }
+      return { title: '', description: '', solution: '', action: true }
     case 'problem_solution':
       return { problem_id: '', solution_id: '', rank_order: 1, effectiveness_score: '', notes: '' }
     default:
@@ -113,12 +113,12 @@ function AdminPage() {
             { name: 'problem_id', label: 'ID', readOnly: true },
             { name: 'task_id', label: 'Task', required: true, type: 'task' },
             { name: 'title', label: 'Title', required: true },
-            { name: 'description', label: 'Description', type: 'textarea' },
-            { name: 'active', label: 'Active', type: 'boolean' },
+            { name: 'problem', label: 'Problem', type: 'textarea' },
+            { name: 'action', label: 'Active', type: 'boolean' },
             { name: 'created_at', label: 'Created', readOnly: true },
             { name: 'updated_at', label: 'Updated', readOnly: true },
           ],
-          select: 'problem_id,task_id,title,description,active,created_at,updated_at',
+          select: 'problem_id,task_id,title,problem,action,created_at,updated_at',
           order: { column: 'created_at', ascending: false },
         }
       case 'solution':
@@ -128,13 +128,13 @@ function AdminPage() {
           columns: [
             { name: 'solution_id', label: 'ID', readOnly: true },
             { name: 'title', label: 'Title', required: true },
-            { name: 'solution_type', label: 'Type' },
+            { name: 'solution', label: 'Type' },
             { name: 'description', label: 'Description', required: true, type: 'textarea' },
-            { name: 'active', label: 'Active', type: 'boolean' },
+            { name: 'action', label: 'Active', type: 'boolean' },
             { name: 'created_at', label: 'Created', readOnly: true },
             { name: 'updated_at', label: 'Updated', readOnly: true },
           ],
-          select: 'solution_id,title,description,solution_type,active,created_at,updated_at',
+          select: 'solution_id,title,description,solution,action,created_at,updated_at',
           order: { column: 'created_at', ascending: false },
         }
       case 'problem_solution':

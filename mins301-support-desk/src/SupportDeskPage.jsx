@@ -32,7 +32,7 @@ function SupportDeskPage() {
 
   function solutionToClipboardText(row) {
     const title = row.solution?.title ?? ''
-    const type = row.solution?.solution_type ?? ''
+    const type = row.solution?.solution ?? ''
     const description = row.solution?.description ?? ''
     const notes = row.notes ?? ''
 
@@ -169,8 +169,8 @@ function SupportDeskPage() {
 
     const { data, error: err } = await supabase
       .from('problem')
-      .select('problem_id,task_id,title,description,active')
-      .eq('active', true)
+      .select('problem_id,task_id,title,problem,action')
+      .eq('action', true)
       .eq('task_id', nextTaskId)
       .order('title')
 
@@ -188,7 +188,7 @@ function SupportDeskPage() {
     const { data, error: err } = await supabase
       .from('problem_solution')
       .select(
-        'problem_id,solution_id,rank_order,effectiveness_score,notes,solution:solution_id(solution_id,title,description,solution_type,active)'
+        'problem_id,solution_id,rank_order,effectiveness_score,notes,solution:solution_id(solution_id,title,description,solution,action)'
       )
       .eq('problem_id', nextProblemId)
       .order('rank_order', { ascending: true })
@@ -290,8 +290,8 @@ function SupportDeskPage() {
       .insert({
         title: newSolutionTitle.trim(),
         description: newSolutionDescription.trim(),
-        solution_type: newSolutionType.trim() || null,
-        active: true,
+        solution: newSolutionType.trim() || null,
+        action: true,
       })
       .select('solution_id')
       .limit(1)
@@ -506,7 +506,7 @@ function SupportDeskPage() {
                       <div className="rank">#{row.rank_order}</div>
                       <div>
                         <div className="titleLine">{row.solution?.title ?? '(missing solution)'}</div>
-                        <div className="metaLine">{row.solution?.solution_type ?? 'Unspecified type'}</div>
+                        <div className="metaLine">{row.solution?.solution ?? 'Unspecified'}</div>
                       </div>
                     </div>
                     <div className="solutionActions">
