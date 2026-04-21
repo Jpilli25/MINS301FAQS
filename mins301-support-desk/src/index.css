@@ -13,6 +13,18 @@
   -moz-osx-font-smoothing: grayscale;
 }
 
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  color: rgba(255, 255, 255, 0.87);
+  background-color: #242424;
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+  color: #213547;
+  background-color: #ffffff;
+}
+
 a {
   font-weight: 500;
   color: #646cff;
@@ -43,6 +55,14 @@ button {
   background-color: #1a1a1a;
   cursor: pointer;
   transition: border-color 0.25s;
+}
+
+:root[data-theme='light'] button {
+  background-color: #f9f9f9;
+}
+
+:root[data-theme='dark'] button {
+  background-color: #1a1a1a;
 }
 button:hover {
   border-color: #646cff;

@@ -10,6 +10,14 @@ function SupportDeskPage() {
   const [problems, setProblems] = useState([])
   const [solutions, setSolutions] = useState([])
 
+  const [theme, setTheme] = useState(() => {
+    try {
+      const saved = window.localStorage.getItem('theme')
+      if (saved === 'light' || saved === 'dark') return saved
+    } catch {}
+    return window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'
+  })
+
   const [platformId, setPlatformId] = useState('')
   const [assignmentId, setAssignmentId] = useState('')
   const [stepId, setStepId] = useState('')
@@ -30,15 +38,41 @@ function SupportDeskPage() {
     return Boolean(import.meta.env.VITE_SUPABASE_URL && import.meta.env.VITE_SUPABASE_ANON_KEY)
   }, [])
 
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', theme)
+    try {
+      window.localStorage.setItem('theme', theme)
+    } catch {}
+  }, [theme])
+
+  const selectedProblemText = useMemo(() => {
+    if (!problemId) return ''
+    return problems.find((p) => p.problem_id === problemId)?.problem ?? ''
+  }, [problemId, problems])
+
+  function stripTrailingProblemText(description, problemText) {
+    if (!description) return description
+    const trimmedProblem = (problemText ?? '').trim()
+    if (!trimmedProblem) return description
+
+    const trimmedDescription = String(description)
+    if (!trimmedDescription.trimEnd().endsWith(trimmedProblem)) return description
+
+    const idx = trimmedDescription.trimEnd().lastIndexOf(trimmedProblem)
+    if (idx === -1) return description
+
+    return trimmedDescription.slice(0, idx).trimEnd()
+  }
+
   function solutionToClipboardText(row) {
     const title = row.solution?.title ?? ''
     const type = row.solution?.solution ?? ''
-    const description = row.solution?.description ?? ''
+    const description = stripTrailingProblemText(row.solution?.description ?? '', selectedProblemText)
     const notes = row.notes ?? ''
 
     const lines = []
-    lines.push(`Solution: ${title}`)
-    if (type) lines.push(`Type: ${type}`)
+    lines.push(`Title: ${title}`)
+    if (type) lines.push(`Solution: ${type}`)
     lines.push('')
     lines.push(description)
 
@@ -386,6 +420,79 @@ function SupportDeskPage() {
     await loadSolutions(problemId)
   }
 
+  async function onRefresh() {
+    setError('')
+    setPlatformId('')
+    setAssignmentId('')
+    setStepId('')
+    setTaskId('')
+    setProblemId('')
+
+    setAssignments([])
+    setSteps([])
+    setTasks([])
+    setProblems([])
+    setSolutions([])
+
+    setNewSolutionTitle('')
+    setNewSolutionDescription('')
+    setNewSolutionType('')
+    setNewLinkNotes('')
+    setCopyStatus({ solutionId: null, state: 'idle', message: '' })
+
+    if (envOk) {
+      await loadPlatforms()
+    }
+  }
+
+  function toggleTheme() {
+    setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))
+  }
+
+  function ThemeIcon() {
+    if (theme === 'dark') {
+      return (
+        <svg
+          viewBox="0 0 24 24"
+          width="18"
+          height="18"
+          aria-hidden="true"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+        </svg>
+      )
+    }
+
+    return (
+      <svg
+        viewBox="0 0 24 24"
+        width="18"
+        height="18"
+        aria-hidden="true"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        <circle cx="12" cy="12" r="4" />
+        <path d="M12 2v2" />
+        <path d="M12 20v2" />
+        <path d="M4.93 4.93l1.41 1.41" />
+        <path d="M17.66 17.66l1.41 1.41" />
+        <path d="M2 12h2" />
+        <path d="M20 12h2" />
+        <path d="M4.93 19.07l1.41-1.41" />
+        <path d="M17.66 6.34l1.41-1.41" />
+      </svg>
+    )
+  }
+
   return (
     <div className="app">
       <header className="header">
@@ -394,8 +501,11 @@ function SupportDeskPage() {
           <p className="subtitle">Lookup solutions by platform, assignment, step, and problem</p>
         </div>
         <div className="headerActions">
-          <button type="button" onClick={() => loadPlatforms()} disabled={loading || !envOk}>
+          <button type="button" onClick={onRefresh} disabled={loading || !envOk}>
             Refresh
+          </button>
+          <button type="button" className="iconButton" onClick={toggleTheme} aria-label="Toggle theme">
+            <ThemeIcon />
           </button>
         </div>
       </header>
@@ -411,7 +521,7 @@ function SupportDeskPage() {
 
       <div className="grid">
         <section className="panel">
-          <h2>Lookup</h2>
+          <h2>Search</h2>
           <div className="formGrid">
             <label>
               <span>Platform</span>
@@ -475,7 +585,7 @@ function SupportDeskPage() {
                 <option value="">Select…</option>
                 {problems.map((p) => (
                   <option key={p.problem_id} value={p.problem_id}>
-                    {p.title}
+                    {p.problem ?? p.title}
                   </option>
                 ))}
               </select>
@@ -527,60 +637,11 @@ function SupportDeskPage() {
                   </div>
 
                   <div className="solutionBody">
-                    <div className="desc">{row.solution?.description}</div>
+                    <div className="desc">{stripTrailingProblemText(row.solution?.description ?? '', selectedProblemText)}</div>
 
                     {copyStatus.solutionId === row.solution_id && copyStatus.message && (
                       <div className={`copyFeedback ${copyStatus.state}`}>{copyStatus.message}</div>
                     )}
-
-                    <div className="inlineForm">
-                      <label>
-                        <span>Effectiveness</span>
-                        <input
-                          inputMode="decimal"
-                          value={row.effectiveness_score ?? ''}
-                          onChange={(e) => {
-                            const value = e.target.value
-                            setSolutions((prev) =>
-                              prev.map((s) =>
-                                s.solution_id === row.solution_id
-                                  ? {
-                                      ...s,
-                                      effectiveness_score: value === '' ? null : Number(value),
-                                    }
-                                  : s
-                              )
-                            )
-                          }}
-                          onBlur={() => updateSolutionLink(row.solution_id, { effectiveness_score: row.effectiveness_score })}
-                          disabled={loading}
-                          placeholder="(optional)"
-                        />
-                      </label>
-
-                      <label className="notes">
-                        <span>Notes</span>
-                        <input
-                          value={row.notes ?? ''}
-                          onChange={(e) => {
-                            const value = e.target.value
-                            setSolutions((prev) =>
-                              prev.map((s) =>
-                                s.solution_id === row.solution_id
-                                  ? {
-                                      ...s,
-                                      notes: value,
-                                    }
-                                  : s
-                              )
-                            )
-                          }}
-                          onBlur={() => updateSolutionLink(row.solution_id, { notes: row.notes || null })}
-                          disabled={loading}
-                          placeholder="Support staff notes"
-                        />
-                      </label>
-                    </div>
                   </div>
                 </div>
               ))}
