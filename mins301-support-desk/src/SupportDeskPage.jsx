@@ -716,7 +716,7 @@ function SupportDeskPage() {
                           <input value={editTitle} onChange={(e) => setEditTitle(e.target.value)} disabled={loading} />
                         </label>
                         <label>
-                          <span>Type</span>
+                          <span>Solution</span>
                           <input value={editType} onChange={(e) => setEditType(e.target.value)} disabled={loading} />
                         </label>
                         <label className="full">
@@ -767,7 +767,7 @@ function SupportDeskPage() {
               <input value={newSolutionTitle} onChange={(e) => setNewSolutionTitle(e.target.value)} disabled={loading || !problemId} />
             </label>
             <label>
-              <span>Type</span>
+              <span>Solution</span>
               <input
                 value={newSolutionType}
                 onChange={(e) => setNewSolutionType(e.target.value)}
