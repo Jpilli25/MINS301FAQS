@@ -213,11 +213,23 @@ textarea {
 
 .solutionActions {
   display: flex;
+  flex-direction: column;
   gap: 8px;
+  align-items: stretch;
 }
 
 .solutionBody {
   margin-top: 10px;
+}
+
+.solutionEditForm {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.solutionEditForm .full {
+  grid-column: 1 / -1;
 }
 
 .desc {

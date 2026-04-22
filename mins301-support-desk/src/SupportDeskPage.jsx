@@ -32,6 +32,12 @@ function SupportDeskPage() {
   const [newSolutionType, setNewSolutionType] = useState('')
   const [newLinkNotes, setNewLinkNotes] = useState('')
 
+  const [editingSolutionId, setEditingSolutionId] = useState(null)
+  const [editTitle, setEditTitle] = useState('')
+  const [editDescription, setEditDescription] = useState('')
+  const [editType, setEditType] = useState('')
+  const [editNotes, setEditNotes] = useState('')
+
   const [copyStatus, setCopyStatus] = useState({ solutionId: null, state: 'idle', message: '' })
 
   const envOk = useMemo(() => {
@@ -115,6 +121,64 @@ function SupportDeskPage() {
         setCopyStatus((prev) => (prev.solutionId === row.solution_id ? { solutionId: null, state: 'idle', message: '' } : prev))
       }, 2000)
     }
+  }
+
+  function onStartEdit(row) {
+    setEditingSolutionId(row.solution_id)
+    setEditTitle(row.solution?.title ?? '')
+    setEditType(row.solution?.solution ?? '')
+    setEditDescription(row.solution?.description ?? '')
+    setEditNotes(row.notes ?? '')
+    setCopyStatus({ solutionId: null, state: 'idle', message: '' })
+    setError('')
+  }
+
+  function onCancelEdit() {
+    setEditingSolutionId(null)
+    setEditTitle('')
+    setEditType('')
+    setEditDescription('')
+    setEditNotes('')
+    setError('')
+  }
+
+  async function onSaveEdit() {
+    if (!problemId || !editingSolutionId) return
+    if (!editTitle.trim() || !editDescription.trim()) return
+
+    setError('')
+    setLoading(true)
+
+    const { error: solErr } = await supabase
+      .from('solution')
+      .update({
+        title: editTitle.trim(),
+        description: editDescription.trim(),
+        solution: editType.trim() || null,
+      })
+      .eq('solution_id', editingSolutionId)
+
+    if (solErr) {
+      setLoading(false)
+      setError(solErr.message)
+      return
+    }
+
+    const nextNotes = editNotes.trim() || null
+    const { error: linkErr } = await supabase
+      .from('problem_solution')
+      .update({ notes: nextNotes })
+      .eq('problem_id', problemId)
+      .eq('solution_id', editingSolutionId)
+
+    setLoading(false)
+    if (linkErr) {
+      setError(linkErr.message)
+      return
+    }
+
+    onCancelEdit()
+    await loadSolutions(problemId)
   }
 
   async function loadPlatforms() {
@@ -438,6 +502,11 @@ function SupportDeskPage() {
     setNewSolutionDescription('')
     setNewSolutionType('')
     setNewLinkNotes('')
+    setEditingSolutionId(null)
+    setEditTitle('')
+    setEditType('')
+    setEditDescription('')
+    setEditNotes('')
     setCopyStatus({ solutionId: null, state: 'idle', message: '' })
 
     if (envOk) {
@@ -623,6 +692,9 @@ function SupportDeskPage() {
                       <button type="button" onClick={() => onCopySolution(row)} disabled={loading}>
                         {copyStatus.solutionId === row.solution_id && copyStatus.state === 'success' ? 'Copied' : 'Copy'}
                       </button>
+                      <button type="button" onClick={() => onStartEdit(row)} disabled={loading || editingSolutionId === row.solution_id}>
+                        Edit
+                      </button>
                       <button type="button" onClick={() => moveSolution(row.solution_id, 'up')} disabled={loading || idx === 0}>
                         Up
                       </button>
@@ -637,7 +709,45 @@ function SupportDeskPage() {
                   </div>
 
                   <div className="solutionBody">
-                    <div className="desc">{stripTrailingProblemText(row.solution?.description ?? '', selectedProblemText)}</div>
+                    {editingSolutionId === row.solution_id ? (
+                      <div className="solutionEditForm">
+                        <label>
+                          <span>Title</span>
+                          <input value={editTitle} onChange={(e) => setEditTitle(e.target.value)} disabled={loading} />
+                        </label>
+                        <label>
+                          <span>Type</span>
+                          <input value={editType} onChange={(e) => setEditType(e.target.value)} disabled={loading} />
+                        </label>
+                        <label className="full">
+                          <span>Description</span>
+                          <textarea
+                            value={editDescription}
+                            onChange={(e) => setEditDescription(e.target.value)}
+                            disabled={loading}
+                            rows={4}
+                          />
+                        </label>
+                        <label className="full">
+                          <span>Notes (optional)</span>
+                          <input value={editNotes} onChange={(e) => setEditNotes(e.target.value)} disabled={loading} />
+                        </label>
+                        <div className="actions full">
+                          <button type="button" onClick={onCancelEdit} disabled={loading}>
+                            Cancel
+                          </button>
+                          <button
+                            type="button"
+                            onClick={onSaveEdit}
+                            disabled={loading || !editTitle.trim() || !editDescription.trim()}
+                          >
+                            Save
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="desc">{stripTrailingProblemText(row.solution?.description ?? '', selectedProblemText)}</div>
+                    )}
 
                     {copyStatus.solutionId === row.solution_id && copyStatus.message && (
                       <div className={`copyFeedback ${copyStatus.state}`}>{copyStatus.message}</div>
