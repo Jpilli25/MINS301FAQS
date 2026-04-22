@@ -149,20 +149,26 @@ function SupportDeskPage() {
     setError('')
     setLoading(true)
 
-    const { error: solErr } = await supabase
+    const solutionPatch = {
+      title: editTitle.trim(),
+      description: editDescription.trim(),
+      solution: editType.trim() || null,
+    }
+
+    const { data: updatedSolutionRows, error: solErr } = await supabase
       .from('solution')
-      .update({
-        title: editTitle.trim(),
-        description: editDescription.trim(),
-        solution: editType.trim() || null,
-      })
+      .update(solutionPatch)
       .eq('solution_id', editingSolutionId)
+      .select('solution_id,title,description,solution,action')
+      .limit(1)
 
     if (solErr) {
       setLoading(false)
       setError(solErr.message)
       return
     }
+
+    const updatedSolution = updatedSolutionRows?.[0]
 
     const nextNotes = editNotes.trim() || null
     const { error: linkErr } = await supabase
@@ -175,6 +181,23 @@ function SupportDeskPage() {
     if (linkErr) {
       setError(linkErr.message)
       return
+    }
+
+    if (updatedSolution) {
+      setSolutions((prev) =>
+        (prev ?? []).map((row) =>
+          row.solution_id === editingSolutionId
+            ? {
+                ...row,
+                notes: nextNotes,
+                solution: {
+                  ...(row.solution ?? {}),
+                  ...updatedSolution,
+                },
+              }
+            : row
+        )
+      )
     }
 
     onCancelEdit()
@@ -715,9 +738,9 @@ function SupportDeskPage() {
                           <span>Title</span>
                           <input value={editTitle} onChange={(e) => setEditTitle(e.target.value)} disabled={loading} />
                         </label>
-                        <label>
+                        <label className="full">
                           <span>Solution</span>
-                          <input value={editType} onChange={(e) => setEditType(e.target.value)} disabled={loading} />
+                          <textarea value={editType} onChange={(e) => setEditType(e.target.value)} disabled={loading} rows={2} />
                         </label>
                         <label className="full">
                           <span>Description</span>
